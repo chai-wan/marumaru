@@ -1115,7 +1115,7 @@ function setInput(d){
   myD=d;
   if(online&&!solo&&lastPd!==d){lastPd=d;setPresence({d})}
   clearTimeout(dTimer);
-  dTimer=setTimeout(()=>{myD=0;if(online&&!solo&&lastPd!==0){lastPd=0;setPresence({d:0})}},1200);
+  dTimer=setTimeout(()=>{myD=0;if(online&&!solo&&lastPd!==0){lastPd=0;setPresence({d:0})}},1600);
 }
 /* 下の大きな十字パッド */
 const pad=$('pad'),pcx=pad.getContext('2d');
