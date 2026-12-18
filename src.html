@@ -290,6 +290,12 @@ function move(e,dist,ai,ghost){
       dn=1;
     }else{
       if(!ai&&e.want&&e.want===OPP[e.d])e.d=e.want;
+      /* まがりかどを すこし すぎてから おしても まがれるように(0.45マスまで もどして まがる) */
+      if(!ai&&e.want&&e.want!==e.d&&e.want!==OPP[e.d]){
+        const rx=Math.round(e.x),ry=Math.round(e.y),off=Math.abs(e.x-rx)+Math.abs(e.y-ry);
+        const past=(e.d===2&&e.x>rx)||(e.d===4&&e.x<rx)||(e.d===1&&e.y<ry)||(e.d===3&&e.y>ry);
+        if(past&&off<=0.45&&canGo(((rx%W)+W)%W,ry,e.want,ghost)){e.x=rx;e.y=ry;e.d=e.want;continue}
+      }
       if(!e.d)return;
       if(e.d===2)dn=Math.ceil(e.x-1e-9)-e.x;
       else if(e.d===4)dn=e.x-Math.floor(e.x+1e-9);
@@ -1538,7 +1544,7 @@ function showResult(sc,l,al,tm){
     const nm=document.createElement('span');nm.className='nm';nm.textContent=names[x.i]||'ななし';
     const pt=document.createElement('span');
     if(x.gone)pt.textContent='ぬけた';
-    else if(surv){pt.style.fontSize='15px';pt.textContent=(x.al?'いきのこり! ':'')+fmtT(x.al?tm[x.i]:x.k)+' / '+x.sc+'点'}
+    else if(surv){pt.style.fontSize='15px';pt.textContent=(x.al?'かち! ':'')+fmtT(x.al?tm[x.i]:x.k)+' / '+x.sc+'点'}
     else pt.textContent=x.sc+'点';
     li.appendChild(rk);li.appendChild(dot);li.appendChild(nm);li.appendChild(pt);ol.appendChild(li);
   }
@@ -1555,8 +1561,7 @@ function showResult(sc,l,al,tm){
     $('resTitle').textContent='おつかれさま!';
   }else if(surv){
     const win=list.filter(x=>x.rank===1&&!x.gone).map(x=>names[x.i]||'ななし');
-    const any=list.some(x=>x.rank===1&&x.al);
-    $('resTitle').textContent=win.length?win.join('・')+(any?' の いきのこり!':' が さいごまで!'):'けっか';
+    $('resTitle').textContent=win.length?win.join('・')+' の かち!':'けっか';
     msg=mySlot<0?'みんなおつかれさま!':'';
   }else{
     const top=live.length?Math.max(...live.map(x=>x.sc)):0;
