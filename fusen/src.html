@@ -46,7 +46,8 @@ input:focus{outline:3px solid var(--focus);outline-offset:1px}
 .srow{display:flex;align-items:center;margin:5px 0}
 .slbl{width:62px;flex:none;font-size:12px;font-weight:800;color:var(--sub)}
 .srow.col{display:block}.srow.col .slbl{width:auto;margin-bottom:2px}
-#thing button{white-space:pre-line;line-height:1.15;font-size:12px;min-height:46px;padding:0 2px}
+#thing button{white-space:pre-line;line-height:1.15;font-size:11px;min-height:46px;padding:0 1px}
+#thing button+button{margin-left:4px}
 .srow .spd,.srow .colors{flex:1;margin:0;min-width:0}
 .srow .colors{justify-content:flex-start}
 .spd{display:flex;margin:6px 0 2px}
@@ -169,11 +170,11 @@ let room=null,r=null,online=false,roomCode='',unsubs=[];
 let myName=cleanName(store.get('fs_name')||'ゲスト'),myColor=clampInt(store.get('fs_color'),0,4,0);
 let myPeer='me',myJoin=Date.now(),members=[];
 let phase='lobby',solo=false,isHost=false,hostPeer='',ids=['','','',''],mySlot=-1,names=['','','',''];
-let myTh=clampInt(store.get('fs_th'),0,3,0),gameTh=0;
+let myTh=clampInt(store.get('fs_th'),0,4,0),gameTh=0;
 let mySp=clampInt(store.get('fs_sp'),0,2,0),mySize=clampInt(store.get('fs_size'),0,2,0);
 let startTimer=0,noteTimer=0,lobbySince=0,lastStateAt=0,gameStartAt=0,lastSnap=null,lastK=-1;
-const THN=['ふうせん','はたらく\nくるま','どうぶつ','くだもの'],SPD_V=[0.10,0.15,0.24],SPD_G=[1.2,0.9,0.6],GAPK=[0.55,0.8,0.55,0.55];
-const HOWS=['ふうせんが ういてくるよ。タップして わろう!','はたらくくるまが ふうせんで ういてくるよ。タップして つかまえよう!','どうぶつが ぴょーんと とびだすよ。タップして つかまえよう!','くだものが ふってくるよ。タップして とろう!'];
+const THN=['ふうせん','はたらく\nくるま','どうぶつ','くだもの','わちゃ\nわちゃ'],SPD_V=[0.10,0.15,0.24],SPD_G=[1.2,0.9,0.6],GAPK=[0.55,0.8,0.55,0.55,0.5];
+const HOWS=['ふうせんが ういてくるよ。タップして わろう!','はたらくくるまが ふうせんで ういてくるよ。タップして つかまえよう!','どうぶつが ぴょーんと とびだすよ。タップして つかまえよう!','くだものが ふってくるよ。タップして とろう!','いろんな ものが いろんな ところから でてくるよ。タップして とりあおう!'];
 const SPN=['ゆっくり','ふつう','はやい'],SZN=['おおきい','ふつう','ちいさい'],SZF=[0.125,0.095,0.07];
 let muted=store.get('fs_mute')==='1';
 /* ゲーム */
@@ -209,15 +210,16 @@ function popSnd(vol){
   }catch(e){}
   beep(820,0.08,'sine',vol*0.5,0,220);
 }
-function thSnd(vol){
-  const th=gameTh;
+function ethOf(b){return gameTh===4?b.eth:gameTh}
+function thSnd(vol,b){
+  const th=b?ethOf(b):gameTh;
   if(th===1){popSnd(vol*0.6);beep(392,0.12,'square',vol*0.35,0.02);beep(523,0.16,'square',vol*0.35,0.1)}
   else if(th===2){beep(500,0.14,'sine',vol*1.2,0,1000);beep(1000,0.08,'triangle',vol*0.6,0.12)}
   else if(th===3){popSnd(vol*0.4);beep(700,0.09,'sine',vol*1.2,0,300);beep(900,0.06,'sine',vol*0.6,0.07)}
   else popSnd(vol);
 }
-function goldSnd(vol){
-  thSnd(vol);
+function goldSnd(vol,b){
+  thSnd(vol,b);
   [988,1319,1568,1976].forEach((f,i)=>beep(f,0.16,'triangle',vol*0.7,0.05+i*0.08));
 }
 let lastRemSnd=0;
@@ -439,7 +441,7 @@ function computeMembers(){
       if(p.sameTab)me=p.peer;
       if(p.kind!=='viewer')continue;
       const pr=p.presence;if(!pr||pr.v!==1)continue;
-      out.push({peer:p.peer,me:!!p.sameTab,n:cleanName(pr.n),c:clampInt(pr.c,0,4,0),s:num(pr.s),sp:clampInt(pr.sp,0,2,0),th:clampInt(pr.th,0,3,0),cl:String(pr.cl||''),j:num(pr.j)||9e15});
+      out.push({peer:p.peer,me:!!p.sameTab,n:cleanName(pr.n),c:clampInt(pr.c,0,4,0),s:num(pr.s),sp:clampInt(pr.sp,0,2,0),th:clampInt(pr.th,0,4,0),cl:String(pr.cl||''),j:num(pr.j)||9e15});
     }
   }
   out.sort((a,b)=>(a.j-b.j)||(a.peer<b.peer?-1:a.peer>b.peer?1:0));
@@ -509,7 +511,7 @@ function onStart(m){
   if(!(phase==='lobby'||phase==='result'))return;
   const d=m.data;if(!d||typeof d!=='object'||!validIds(d.ids))return;
   clearTimeout(startTimer);startTimer=0;
-  startGame(d.ids.slice(),clampInt(d.seed,0,2147483647,1),m.peer,{host:!!m.sameTab,sp:clampInt(d.sp,0,2,0),th:clampInt(d.th,0,3,0),cols:d.cols});
+  startGame(d.ids.slice(),clampInt(d.seed,0,2147483647,1),m.peer,{host:!!m.sameTab,sp:clampInt(d.sp,0,2,0),th:clampInt(d.th,0,4,0),cols:d.cols});
 }
 function parseState(d){
   if(!d||typeof d!=='object')return null;
@@ -715,13 +717,13 @@ function startSolo(){
 }
 
 /* ===== ふうせんの せっけい (seedから みんな おなじに つくる) ===== */
-function lifeOf(sp,th,v){return th===2?0.5/v:1.25/v}
+function lifeOf(sp,th,v){return th===4?4*Math.pow(0.15/v,0.6):(th===2?0.5/v:1.25/v)}
 function genBalloon(){
   const rg=blRng,th=gameTh;
   const gap=SPD_G[gameSp]*GAPK[th]*(0.6+0.8*rg());
-  const ts=blLast+gap,x=rg(),v=SPD_V[gameSp]*(th===2?1:2.2)*(0.85+0.3*rg()),gold=rg()<0.13,col=Math.floor(rg()*6),ph=rg()*6.28,vr=Math.floor(rg()*5),hh=rg();
+  const ts=blLast+gap,x=rg(),v=SPD_V[gameSp]*(th===2?1:2.2)*(0.85+0.3*rg()),gold=rg()<0.13,col=Math.floor(rg()*6),ph=rg()*6.28,vr=Math.floor(rg()*5),hh=rg(),eth=Math.floor(rg()*4),md=Math.floor(rg()*6);
   blLast=ts;
-  bl.push({id:bl.length,ts:ts,x:x,v:v,gold:gold,col:col,ph:ph,vr:vr,hh:hh,life:lifeOf(1,th,v)});
+  bl.push({id:bl.length,ts:ts,x:x,v:v,gold:gold,col:col,ph:ph,vr:vr,hh:hh,eth:eth,md:md,life:th===4?lifeOf(1,th,SPD_V[gameSp])*(0.75+0.5*ph/6.28):lifeOf(1,th,v)});
 }
 function getB(id){
   if(!Number.isInteger(id)||id<0||id>600)return null;
@@ -729,7 +731,18 @@ function getB(id){
   return bl[id];
 }
 function bPos(b,T){
-  const x0=50+(CW-100)*b.x,th=gameTh,u=(T-b.ts)/b.life;
+  const x0=50+(CW-100)*b.x,u=(T-b.ts)/b.life;
+  let th=gameTh;
+  if(th===4){
+    const m=b.md,wob=Math.sin(T*2+b.ph)*0.25;
+    if(m===0)return {x:x0,y:CH*(1.12-1.26*u),rot:wob*0.5};
+    if(m===1)return {x:x0,y:CH*(-0.14+1.26*u),rot:wob};
+    if(m===2)return {x:-50+(CW+100)*u,y:CH*(0.12+0.6*b.hh)+Math.sin(T*3+b.ph)*12,rot:wob*0.4};
+    if(m===3)return {x:CW+50-(CW+100)*u,y:CH*(0.12+0.6*b.hh)+Math.sin(T*3+b.ph)*12,rot:wob*0.4};
+    if(m===4){const Hp=CH*(0.4+0.4*b.hh);return {x:Math.max(40,Math.min(CW-40,x0+(b.hh-0.5)*CW*0.3*(u-0.5)*2)),y:CH+30-Hp*4*u*(1-u),rot:(0.5-u)*0.8}}
+    const ya=CH*(0.08+0.3*b.x),yb=CH*(0.5+0.4*b.hh),f=b.vr%2?u:1-u;
+    return {x:-50+(CW+100)*f,y:ya+(yb-ya)*u,rot:wob*0.5};
+  }
   if(th===2){
     const Hp=CH*(0.5+0.4*b.hh),x=Math.max(40,Math.min(CW-40,x0+(b.hh-0.5)*CW*0.35*(u-0.5)*2));
     return {x:x,y:CH+30-Hp*4*u*(1-u),rot:(0.5-u)*0.8*(b.vr%2?1:-1)};
@@ -753,7 +766,7 @@ function startGame(idl,seed,hostP,opt){
   }
   const now=performance.now();
   gs=now;off=0;offS=[];lastK=-1;lastSnap=null;lastStateAt=now;gameStartAt=now;lastCd=9;
-  gameSp=clampInt(opt.sp,0,2,0);gameTh=clampInt(opt.th,0,3,0);tag=(seed%46656).toString(36);
+  gameSp=clampInt(opt.sp,0,2,0);gameTh=clampInt(opt.th,0,4,0);tag=(seed%46656).toString(36);
   slotCol=validCols(opt.cols)?opt.cols.slice():[0,1,2,3];
   S=[0,0,0,0];ring=[];claimed={};localPop={};pend={};mineTok=[];
   bl=[];blRng=mkRng(seed);blLast=-0.45*lifeOf(1,gameTh,SPD_V[gameSp]);
@@ -806,7 +819,7 @@ function applyClaim(id,slot){
   const p=bPos(b,T);
   burst(id,p.x,p.y,slotCol[slot]||0,b,false);
   const now=performance.now();
-  if(now-lastRemSnd>90){lastRemSnd=now;if(b.gold)goldSnd(0.05);else thSnd(0.06)}
+  if(now-lastRemSnd>90){lastRemSnd=now;if(b.gold)goldSnd(0.05,b);else thSnd(0.06,b)}
 }
 function recolor(id,slot){
   const c=PCOL[slotCol[slot]||0];
@@ -818,14 +831,14 @@ function burst(id,x,y,ci,b,mine){
   const col=PCOL[ci],n=b.gold?26:15,now=performance.now();
   for(let i=0;i<n;i++){
     const a=Math.random()*6.283,sp=80+Math.random()*(b.gold?260:190);
-    parts.push({id:id,x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-90,rot:Math.random()*6,vr:(Math.random()-0.5)*14,w:5+Math.random()*5,h:3+Math.random()*4,col:(i%3===2&&!mine)?'#ffffff':col,life:0.9+Math.random()*0.5,age:0});
+    parts.push({id:id,x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-90,rot:Math.random()*6,vr:(Math.random()-0.5)*14,w:5+Math.random()*5,h:3+Math.random()*4,col:(i%3===2&&!mine)?'#ffffff':col,rd:ethOf(b)===3,life:0.9+Math.random()*0.5,age:0});
   }
   if(b.gold){for(let i=0;i<10;i++){const a=Math.random()*6.283,sp=60+Math.random()*120;parts.push({id:id,x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,rot:0,vr:0,w:9,h:9,col:'#ffd23f',star:1,life:0.7,age:0})}}
   rings.push({id:id,x:x,y:y,col:col,age:0,gold:b.gold});
   floats.push({id:id,x:x,y:y-10,txt:'+'+(b.gold?3:1),col:col,mine:mine,age:0,life:mine?0.9:0.7,gold:b.gold});
 }
-function hitD(p,R,px,py){
-  const th=gameTh,ry=th===0||th===1?R*1.2:R;
+function hitD(p,R,px,py,b){
+  const th=ethOf(b),ry=th===0||th===1?R*1.2:R;
   const dx=(px-p.x)/(R+4),dy=(py-p.y)/(ry+4);let d=dx*dx+dy*dy;
   if(th===1){
     const s=R*1.9/100,cy=p.y+R*1.2+R*0.85,ex=Math.abs(px-p.x)/(50*s+4),ey=Math.abs(py-cy)/(30*s+4),m=Math.max(ex,ey);
@@ -844,14 +857,14 @@ function tap(px,py){
     if(b.ts>T)break;
     if(T>b.ts+b.life)continue;
     if(claimed[b.id]!==undefined||localPop[b.id])continue;
-    const p=bPos(b,T),d=hitD(p,R,px,py);
+    const p=bPos(b,T),d=hitD(p,R,px,py,b);
     if(d<=1&&d<=bd+0.0001){best=b;bd=d;if(d===0)break}
   }
   if(!best){return}
   const p=bPos(best,T);
   localPop[best.id]=1;
   burst(best.id,p.x,p.y,slotCol[mySlot]||0,best,true);
-  if(best.gold)goldSnd(0.09);else thSnd(0.12);
+  if(best.gold)goldSnd(0.09,best);else thSnd(0.12,best);
   vib(best.gold?40:15);
   if(isHost){hostClaim(best.id,mySlot)}
   else{
@@ -1061,7 +1074,7 @@ function drawFruit(c,x,y,R,v,b){
   c.restore();
 }
 function drawThing(c,p,R,b,T){
-  const th=gameTh;
+  const th=ethOf(b);
   if(th===0){drawBalloon(c,p.x,p.y,R,b,T);return}
   if(th===1){
     const s=R*1.9/100,cy=p.y+R*1.2+R*0.85;
@@ -1109,7 +1122,7 @@ function renderGame(now){
   for(const p of parts){
     c.globalAlpha=Math.max(0,Math.min(1,(p.life-p.age)/0.4));c.fillStyle=p.col;
     if(p.star){c.beginPath();starPath(c,p.x,p.y,p.w*0.8);c.fill()}
-    else if(gameTh===3&&!p.star){c.beginPath();c.arc(p.x,p.y,p.w*0.45,0,6.283);c.fill()}
+    else if(p.rd&&!p.star){c.beginPath();c.arc(p.x,p.y,p.w*0.45,0,6.283);c.fill()}
     else{c.save();c.translate(p.x,p.y);c.rotate(p.rot);c.fillRect(-p.w/2,-p.h/2,p.w,p.h);c.restore()}
   }
   c.globalAlpha=1;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
